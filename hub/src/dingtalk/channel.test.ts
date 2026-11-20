@@ -41,14 +41,11 @@ describe('DingTalkChannel', () => {
         mock.restore()
     })
 
-    it('sends a clickable review reminder without exposing a prompt-derived title', async () => {
+    it('sends a clickable review reminder with the session title', async () => {
         const fetchMock = mockWebhook()
         const channel = new DingTalkChannel(WEBHOOK, PUBLIC_URL)
 
-        await channel.sendReady(createSession({
-            id: 'a1b2c3d4-0528-45af-8017-3239a39d9be4',
-            metadata: { path: '/workspace/project', host: 'host', name: 'Private initial prompt', flavor: 'codex' }
-        }))
+        await channel.sendReady(createSession())
 
         expect(fetchMock).toHaveBeenCalledTimes(1)
         const [[url, init]] = fetchMock.mock.calls
@@ -61,9 +58,9 @@ describe('DingTalkChannel', () => {
             msgtype: 'link',
             link: {
                 title: 'HAPI 结果待查看',
-                text: 'Codex · 会话 a1b2c3d4\n请打开会话查看本轮结果。',
+                text: 'Codex · Review build\n请打开会话查看本轮结果。',
                 picUrl: '',
-                messageUrl: `${PUBLIC_URL}/sessions/a1b2c3d4-0528-45af-8017-3239a39d9be4`
+                messageUrl: `${PUBLIC_URL}/sessions/session-1`
             }
         })
     })

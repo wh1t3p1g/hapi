@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto'
 import { isObject, type SessionEndReason } from '@hapi/protocol'
 import { getFirstPendingRequest, isInputRequestTool } from '../notifications/inputRequest'
 import type { NotificationChannel } from '../notifications/notificationTypes'
-import { getAgentName } from '../notifications/sessionInfo'
+import { getAgentName, getSessionName } from '../notifications/sessionInfo'
 import type { Session } from '../sync/syncEngine'
 import { DEFAULT_NAMESPACE } from '../utils/accessToken'
 
@@ -85,6 +85,7 @@ export class DingTalkChannel implements NotificationChannel {
             url.searchParams.set('sign', signature)
         }
 
+        const name = Array.from(getSessionName(session).replace(/\s+/gu, ' ').trim()).slice(0, 80).join('')
         const sessionUrl = new URL(`/sessions/${encodeURIComponent(session.id)}`, this.publicOrigin)
         const signal = AbortSignal.timeout(5_000)
         const response = await fetch(url, {
@@ -96,7 +97,7 @@ export class DingTalkChannel implements NotificationChannel {
                 msgtype: 'link',
                 link: {
                     title: `HAPI ${title}`,
-                    text: `${getAgentName(session)} · 会话 ${session.id.slice(0, 8)}\n${message}`,
+                    text: `${getAgentName(session)} · ${name}\n${message}`,
                     picUrl: '',
                     messageUrl: sessionUrl.href
                 }

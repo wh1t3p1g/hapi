@@ -80,7 +80,7 @@ These values can also be set in `settings.json` (`serverChanSendKey`, `serverCha
 
 ## DingTalk Setup
 
-The hub can send notifications directly to a DingTalk group when a session needs approval, asks a structured question, finishes an agent turn, or reports successful session completion. Each message includes the agent name, a short session ID, and a link to HAPI, where you can approve, reply, or review the result. Delivery is independent of Web Push and browser notification permissions.
+The hub can send notifications directly to a DingTalk group when a session needs approval, asks a structured question, finishes an agent turn, or reports successful session completion. Each message includes the agent name, the session label, and a link to HAPI, where you can approve, reply, or review the result. Delivery is independent of Web Push and browser notification permissions.
 
 Use an existing DingTalk group robot webhook for `https://oapi.dingtalk.com/robot/send`. DingTalk limits creation of new custom webhook robots. See the [DingTalk developer guide](https://open-dingtalk.github.io/developerpedia/docs/learn/bot/webhook/overview/) for availability.
 
