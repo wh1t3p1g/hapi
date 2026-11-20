@@ -8,7 +8,10 @@ function makeTempDir(): string {
     return mkdtempSync(join(tmpdir(), 'hapi-server-settings-test-'))
 }
 
-const PUSH_ENV_KEYS = [
+const NOTIFICATION_ENV_KEYS = [
+    'DINGTALK_WEBHOOK_URL',
+    'DINGTALK_WEBHOOK_SECRET',
+    'DINGTALK_NAMESPACE',
     'FCM_SERVICE_ACCOUNT_PATH',
     'HAPI_IOS_PUSH',
     'HAPI_PUSH_RELAY_URL',
@@ -22,12 +25,12 @@ const PUSH_ENV_KEYS = [
 describe('loadServerSettings', () => {
     let dir: string | null = null
     const originalBackgroundOnly = process.env.SERVERCHAN_BACKGROUND_ONLY
-    const originalPushEnv: Record<string, string | undefined> = {}
+    const originalNotificationEnv: Record<string, string | undefined> = {}
 
     beforeEach(() => {
         delete process.env.SERVERCHAN_BACKGROUND_ONLY
-        for (const key of PUSH_ENV_KEYS) {
-            originalPushEnv[key] = process.env[key]
+        for (const key of NOTIFICATION_ENV_KEYS) {
+            originalNotificationEnv[key] = process.env[key]
             delete process.env[key]
         }
     })
@@ -42,8 +45,8 @@ describe('loadServerSettings', () => {
         } else {
             process.env.SERVERCHAN_BACKGROUND_ONLY = originalBackgroundOnly
         }
-        for (const key of PUSH_ENV_KEYS) {
-            const previous = originalPushEnv[key]
+        for (const key of NOTIFICATION_ENV_KEYS) {
+            const previous = originalNotificationEnv[key]
             if (previous === undefined) {
                 delete process.env[key]
             } else {
@@ -158,6 +161,42 @@ describe('loadServerSettings', () => {
         }))
 
         await expect(loadServerSettings(dir)).rejects.toThrow('serverChanBackgroundOnly must be a boolean')
+    })
+
+    it('leaves DingTalk disabled without a webhook', async () => {
+        dir = makeTempDir()
+
+        const result = await loadServerSettings(dir)
+
+        expect(result.settings.dingtalkWebhookUrl).toBeNull()
+        expect(result.settings.dingtalkWebhookSecret).toBeNull()
+        expect(result.settings.dingtalkNamespace).toBeNull()
+    })
+
+    it('persists DingTalk env settings and honors env overrides', async () => {
+        dir = makeTempDir()
+        const webhook = 'https://oapi.dingtalk.com/robot/send?access_token=test-token'
+        const override = 'https://oapi.dingtalk.com/robot/send?access_token=override'
+        process.env.DINGTALK_WEBHOOK_URL = ` ${webhook} `
+        process.env.DINGTALK_WEBHOOK_SECRET = 'SEC-test'
+        process.env.DINGTALK_NAMESPACE = 'team'
+
+        const initial = await loadServerSettings(dir)
+        expect(initial.settings.dingtalkWebhookUrl).toBe(webhook)
+        expect(initial.sources.dingtalkWebhookUrl).toBe('env')
+
+        process.env.DINGTALK_WEBHOOK_URL = override
+        expect((await loadServerSettings(dir)).settings.dingtalkWebhookUrl).toBe(override)
+
+        delete process.env.DINGTALK_WEBHOOK_URL
+        delete process.env.DINGTALK_WEBHOOK_SECRET
+        delete process.env.DINGTALK_NAMESPACE
+
+        const restored = await loadServerSettings(dir)
+        expect(restored.sources.dingtalkWebhookUrl).toBe('file')
+        expect(restored.settings.dingtalkWebhookUrl).toBe(webhook)
+        expect(restored.settings.dingtalkWebhookSecret).toBe('SEC-test')
+        expect(restored.settings.dingtalkNamespace).toBe('team')
     })
 
     it('defaults push settings to null', async () => {

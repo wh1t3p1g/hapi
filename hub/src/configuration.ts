@@ -12,6 +12,9 @@
  * - SERVERCHAN_SENDKEY: Server酱 SendKey/AppKey for push notifications
  * - SERVERCHAN_NOTIFICATION: Enable/disable Server酱 notifications (default: true)
  * - SERVERCHAN_BACKGROUND_ONLY: Only send Server酱 notifications without visible HAPI clients (default: false)
+ * - DINGTALK_WEBHOOK_URL: DingTalk group robot webhook URL
+ * - DINGTALK_WEBHOOK_SECRET: DingTalk webhook signing secret (optional)
+ * - DINGTALK_NAMESPACE: Session namespace for DingTalk notifications (default: default)
  * - HAPI_LISTEN_HOST: Host/IP to bind the HTTP service (default: 127.0.0.1)
  * - HAPI_LISTEN_PORT: Port for HTTP service (default: 3006)
  * - HAPI_PUBLIC_URL: Public URL for external access (e.g., Telegram Mini App)
@@ -38,6 +41,7 @@ import { getOrCreateCliApiToken } from './config/cliApiToken'
 import { applyProviderCredentialsFromSettings } from './config/providerCredentials'
 import { getSettingsFile, updateSettings } from './config/settings'
 import { loadServerSettings, type ServerSettings, type ServerSettingsResult } from './config/serverSettings'
+import { DingTalkNotifications } from './dingtalk/notifications'
 
 export type ConfigSource = 'env' | 'file' | 'default'
 
@@ -47,6 +51,9 @@ export interface ConfigSources {
     serverChanSendKey: ConfigSource
     serverChanNotification: ConfigSource
     serverChanBackgroundOnly: ConfigSource
+    dingtalkWebhookUrl: ConfigSource
+    dingtalkWebhookSecret: ConfigSource
+    dingtalkNamespace: ConfigSource
     listenHost: ConfigSource
     listenPort: ConfigSource
     publicUrl: ConfigSource
@@ -82,6 +89,8 @@ class Configuration {
 
     /** Only send Server酱 notifications when no visible HAPI client exists */
     public readonly serverChanBackgroundOnly: boolean
+
+    public readonly dingtalkNotifications: DingTalkNotifications
 
     /** CLI auth token (shared secret) */
     public cliApiToken: string
@@ -155,6 +164,19 @@ class Configuration {
         this.listenHost = serverSettings.listenHost
         this.listenPort = serverSettings.listenPort
         this.publicUrl = serverSettings.publicUrl
+        this.dingtalkNotifications = new DingTalkNotifications({
+            settingsFile: this.settingsFile,
+            publicUrl: this.publicUrl
+        }, {
+            webhookUrl: serverSettings.dingtalkWebhookUrl,
+            signingSecret: serverSettings.dingtalkWebhookSecret,
+            namespace: serverSettings.dingtalkNamespace,
+            locked: {
+                webhookUrl: sources.dingtalkWebhookUrl === 'env',
+                signingSecret: sources.dingtalkWebhookSecret === 'env',
+                namespace: sources.dingtalkNamespace === 'env'
+            }
+        })
         this.corsOrigins = serverSettings.corsOrigins
         this.githubPrAwareness = serverSettings.githubPrAwareness
         this.androidPushMode = serverSettings.androidPushMode

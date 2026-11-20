@@ -12,6 +12,7 @@ import type { PeerSpawnDefaults } from '@hapi/protocol/peerSpawnDefaults'
 import { useTranslation, type Locale } from '@/lib/use-translation'
 import { useAppContext } from '@/lib/app-context'
 import { CompanionPairing } from '@/components/settings/CompanionPairing'
+import { DingTalkNotificationsControl } from '@/components/settings/DingTalkNotificationsControl'
 import { PasskeySettings } from '@/components/settings/PasskeySettings'
 import { PeerDefaultModels } from '@/components/settings/PeerDefaultModels'
 import { PushNotificationsControl } from '@/components/settings/PushNotificationsControl'
@@ -92,6 +93,7 @@ export default function SettingsGeneralPage() {
             </SettingsSection>
             <SettingsSection title={t('settings.notifications.title')}>
                 <PushNotificationsControl />
+                {isOwner ? <DingTalkNotificationsControl key={baseUrl} /> : null}
             </SettingsSection>
             {isOwner ? (
                 <SettingsSection title={t('settings.general.githubPrAwareness')}>

@@ -25,6 +25,7 @@ import {
 } from './routes/passkey'
 import { createEventsRoutes } from './routes/events'
 import { createFeaturesRoutes } from './routes/features'
+import { createDingTalkSettingsRoutes } from './routes/dingtalkSettings'
 import { createSessionsRoutes } from './routes/sessions'
 import { createSessionReceiptRoutes } from './routes/sessionReceipts'
 import { createMessagesRoutes } from './routes/messages'
@@ -501,6 +502,7 @@ export function createWebApp(options: {
     app.route('/api', createMachinesRoutes(options.getSyncEngine, { dataDir: configuration.dataDir }))
     app.route('/api', createStorageRoutes(configuration.dbPath))
     app.route('/api', createHubSettingsRoutes(configuration.dataDir, options.getSyncEngine))
+    app.route('/api', createDingTalkSettingsRoutes(configuration.dingtalkNotifications))
     app.route('/api', createUsageRoutes(options.store, options.getSyncEngine))
     app.route('/api', createActivityRoutes(options.store))
     app.route('/api', createGitRoutes(options.getSyncEngine))

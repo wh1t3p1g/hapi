@@ -19,6 +19,9 @@ export interface Settings {
     serverChanSendKey?: string
     serverChanNotification?: boolean
     serverChanBackgroundOnly?: boolean
+    dingtalkWebhookUrl?: string
+    dingtalkWebhookSecret?: string
+    dingtalkNamespace?: string
     listenHost?: string
     listenPort?: number
     publicUrl?: string

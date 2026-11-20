@@ -135,6 +135,22 @@ export const UpdateHubSettingsRequestSchema = z
 
 export type UpdateHubSettingsRequest = z.infer<typeof UpdateHubSettingsRequestSchema>
 
+export type DingTalkSettingsResponse = {
+    enabled: boolean
+    webhookConfigured: boolean
+    signingSecretConfigured: boolean
+    namespace: string
+    locked: { webhookUrl: boolean; signingSecret: boolean; namespace: boolean }
+}
+
+export const UpdateDingTalkSettingsRequestSchema = z.strictObject({
+    webhookUrl: z.string().trim().min(1).max(4096).nullable().optional(),
+    signingSecret: z.string().trim().min(1).max(1024).nullable().optional(),
+    namespace: z.string().trim().min(1).max(256).optional()
+}).refine((data) => Object.keys(data).length > 0)
+
+export type UpdateDingTalkSettingsRequest = z.infer<typeof UpdateDingTalkSettingsRequestSchema>
+
 export const CreateMachineResponseSchema = z.object({
     machine: MachineSchema
 })

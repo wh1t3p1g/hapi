@@ -1,6 +1,11 @@
 import { HubClock } from '@/lib/hubClock'
 import type { AttachedJob } from '@hapi/protocol'
-import type { BranchConversationRequest, BranchConversationResponse } from '@hapi/protocol/apiTypes'
+import type {
+    BranchConversationRequest,
+    BranchConversationResponse,
+    DingTalkSettingsResponse,
+    UpdateDingTalkSettingsRequest
+} from '@hapi/protocol/apiTypes'
 import { isAuthRejectionStatus } from '@/lib/authConnection'
 import type {
     AttachmentMetadata,
@@ -1397,6 +1402,17 @@ export class ApiClient {
             })
         this.followUpDefaultSupport = probe
         return probe
+    }
+
+    async getDingTalkSettings(signal?: AbortSignal): Promise<DingTalkSettingsResponse> {
+        return await this.request<DingTalkSettingsResponse>('/api/dingtalk-settings', { signal })
+    }
+
+    async updateDingTalkSettings(settings: UpdateDingTalkSettingsRequest): Promise<DingTalkSettingsResponse> {
+        return await this.request<DingTalkSettingsResponse>('/api/dingtalk-settings', {
+            method: 'PATCH',
+            body: JSON.stringify(settings)
+        })
     }
 
     async updateHubSettings(settings: UpdateHubSettingsRequest): Promise<HubSettingsResponse> {

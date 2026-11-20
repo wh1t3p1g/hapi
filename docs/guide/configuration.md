@@ -95,6 +95,9 @@ See [Notifications](./notifications.md) for setup.
 | `SERVERCHAN_SENDKEY` | `serverChanSendKey` | – | ServerChan (Server酱) SendKey. |
 | `SERVERCHAN_NOTIFICATION` | `serverChanNotification` | `true` | Enable ServerChan notifications. In the environment, any value other than `true` disables. |
 | `SERVERCHAN_BACKGROUND_ONLY` | `serverChanBackgroundOnly` | `false` | Only send when no visible HAPI client is connected in the namespace. |
+| `DINGTALK_WEBHOOK_URL` | `dingtalkWebhookUrl` | – | DingTalk group robot webhook URL. Setting it enables DingTalk notifications. The hub owner can manage DingTalk fields in [Settings → General → Notifications](./notifications.md#dingtalk-setup) unless they are set by the environment. |
+| `DINGTALK_WEBHOOK_SECRET` | `dingtalkWebhookSecret` | – | Signing secret for a DingTalk robot with signing enabled. |
+| `DINGTALK_NAMESPACE` | `dingtalkNamespace` | `default` | Send notifications only for sessions in this namespace. |
 | `VAPID_SUBJECT` | – | `mailto:admin@hapi.run` | Web Push contact. VAPID keys are generated into `vapidKeys`. |
 | `HAPI_ANDROID_PUSH` | `androidPushMode` | `auto` | `auto` (direct FCM when `fcmServiceAccountPath` is set, otherwise the push relay), `relay`, `fcm`, or `off`. Unknown values disable Android push. |
 | `FCM_SERVICE_ACCOUNT_PATH` | `fcmServiceAccountPath` | – | Firebase service-account JSON for private builds of the Android app. |

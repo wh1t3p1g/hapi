@@ -320,6 +320,11 @@ export async function startHub(options: StartHubOptions = {}): Promise<HubInstan
         }
     }
 
+    if (config.dingtalkNotifications.getStatus().enabled) {
+        console.log(`[Hub] DingTalk notifications: enabled (${formatSource(config.sources.dingtalkWebhookUrl)})`)
+    }
+    notificationChannels.push(config.dingtalkNotifications)
+
     notificationHub = new NotificationHub(syncEngine, notificationChannels)
 
     // Start HTTP service first (before tunnel, so tunnel has something to forward to)

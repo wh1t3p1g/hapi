@@ -12,12 +12,10 @@ import { getSettingsFile, updateSettings } from './settings'
 
 const OLD_SETTINGS_FIELDS = ['webappHost', 'webappPort', 'webappUrl'] as const
 
-/**
- * Push delivery settings: all nullable strings under the same
- * env > file > null rule (defaults and validation live in the resolvers,
- * fcmConfig.ts / iosPushConfig.ts).
- */
-const PUSH_SETTING_KEYS = [
+const OPTIONAL_STRING_SETTINGS = [
+    ['dingtalkWebhookUrl', 'DINGTALK_WEBHOOK_URL'],
+    ['dingtalkWebhookSecret', 'DINGTALK_WEBHOOK_SECRET'],
+    ['dingtalkNamespace', 'DINGTALK_NAMESPACE'],
     ['fcmServiceAccountPath', 'FCM_SERVICE_ACCOUNT_PATH'],
     ['androidPushMode', 'HAPI_ANDROID_PUSH'],
     ['iosPushMode', 'HAPI_IOS_PUSH'],
@@ -29,7 +27,7 @@ const PUSH_SETTING_KEYS = [
     ['apnsEnv', 'APNS_ENV'],
 ] as const
 
-export type PushSettingKey = (typeof PUSH_SETTING_KEYS)[number][0]
+type OptionalStringSettingKey = (typeof OPTIONAL_STRING_SETTINGS)[number][0]
 
 export interface ServerSettings {
     telegramBotToken: string | null
@@ -37,6 +35,9 @@ export interface ServerSettings {
     serverChanSendKey: string | null
     serverChanNotification: boolean
     serverChanBackgroundOnly: boolean
+    dingtalkWebhookUrl: string | null
+    dingtalkWebhookSecret: string | null
+    dingtalkNamespace: string | null
     listenHost: string
     listenPort: number
     publicUrl: string
@@ -66,7 +67,7 @@ export interface ServerSettingsResult {
         publicUrl: 'env' | 'file' | 'default'
         corsOrigins: 'env' | 'file' | 'default'
         githubPrAwareness: 'env' | 'file' | 'default'
-    } & Record<PushSettingKey, 'env' | 'file' | 'default'>
+    } & Record<OptionalStringSettingKey, 'env' | 'file' | 'default'>
     savedToFile: boolean
 }
 
@@ -133,6 +134,9 @@ export async function loadServerSettings(dataDir: string): Promise<ServerSetting
             serverChanSendKey: 'default',
             serverChanNotification: 'default',
             serverChanBackgroundOnly: 'default',
+            dingtalkWebhookUrl: 'default',
+            dingtalkWebhookSecret: 'default',
+            dingtalkNamespace: 'default',
             listenHost: 'default',
             listenPort: 'default',
             publicUrl: 'default',
@@ -299,9 +303,10 @@ export async function loadServerSettings(dataDir: string): Promise<ServerSetting
             throw new Error('githubPrAwareness must be a boolean')
         }
 
-        // Push settings: env > file > null, env persisted on first sight —
-        // one loop instead of nine copies of the per-field block above.
-        const push: Record<PushSettingKey, string | null> = {
+        const optional: Record<OptionalStringSettingKey, string | null> = {
+            dingtalkWebhookUrl: null,
+            dingtalkWebhookSecret: null,
+            dingtalkNamespace: null,
             androidPushMode: null,
             fcmServiceAccountPath: null,
             iosPushMode: null,
@@ -312,17 +317,17 @@ export async function loadServerSettings(dataDir: string): Promise<ServerSetting
             apnsBundleId: null,
             apnsEnv: null,
         }
-        for (const [key, envName] of PUSH_SETTING_KEYS) {
+        for (const [key, envName] of OPTIONAL_STRING_SETTINGS) {
             const envValue = process.env[envName]?.trim()
             if (envValue) {
-                push[key] = envValue
+                optional[key] = envValue
                 sources[key] = 'env'
                 if (settings[key] === undefined) {
                     settings[key] = envValue
                     needsSave = true
                 }
             } else if (settings[key] !== undefined) {
-                push[key] = settings[key] ?? null
+                optional[key] = settings[key] ?? null
                 sources[key] = 'file'
             }
         }
@@ -342,7 +347,7 @@ export async function loadServerSettings(dataDir: string): Promise<ServerSetting
                     publicUrl,
                     corsOrigins,
                     githubPrAwareness,
-                    ...push,
+                    ...optional,
                 },
                 sources,
                 savedToFile: needsSave,
