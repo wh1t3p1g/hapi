@@ -94,6 +94,25 @@ export function isAgyStepContentTruncated(step: AgyTranscriptStep): boolean {
     return Array.isArray(step.truncated_fields) && step.truncated_fields.includes('content');
 }
 
+/**
+ * Isolates the submitted request text from an agy `USER_INPUT` step's `content`.
+ * agy wraps every prompt/steer in `<USER_REQUEST>...</USER_REQUEST>` followed by
+ * metadata sections (`<ADDITIONAL_METADATA>`, `<USER_SETTINGS_CHANGE>`, ...).
+ */
+export function extractAgyUserRequest(content: string): string | null {
+    const open = '<USER_REQUEST>';
+    const close = '</USER_REQUEST>';
+    const start = content.indexOf(open);
+    if (start === -1) return null;
+    const contentStart = start + open.length;
+    const end = content.lastIndexOf(close);
+    if (end < contentStart) return null;
+    let request = content.slice(contentStart, end);
+    if (request.startsWith('\n')) request = request.slice(1);
+    if (request.endsWith('\n')) request = request.slice(0, -1);
+    return request;
+}
+
 export interface AgyLiveBackgroundCompletionLookup {
     liveCallId?: string;
     commandLine?: string;
