@@ -65,7 +65,9 @@ function createApp(session: Session, opts?: {
     listSlashCommands?: SyncEngine['listSlashCommands']
     getSessionExport?: (sessionId: string, session: Session, options?: { force?: boolean }) => unknown
     sessionExists?: boolean
-    archiveSession?: (sessionId: string) => Promise<void>
+    archiveSession?: (sessionId: string) => Promise<{ archivedChildIds: string[] } | void>
+    getArchivableChildSessionIds?: (parentSessionId: string) => string[]
+    archiveChildSessions?: (parentSessionId: string) => Promise<{ archivedChildIds: string[] }>
     acknowledgeModelError?: (sessionId: string, eventId: string) => Promise<void>
     getCursorChatStoreStatus?: SyncEngine['getCursorChatStoreStatus']
     setSessionExternalRefs?: SyncEngine['setSessionExternalRefs']
@@ -152,7 +154,10 @@ function createApp(session: Session, opts?: {
         resumed: true
     }))
     const sessionExists = opts?.sessionExists !== false
-    const archiveSessionMock = opts?.archiveSession ?? (async () => {})
+    const archiveSessionMock = async (sessionId: string) => {
+        const res = await opts?.archiveSession?.(sessionId)
+        return res ?? { archivedChildIds: [] }
+    }
     const acknowledgeModelErrorMock = opts?.acknowledgeModelError ?? (async () => {})
     const engine = {
         resolveSessionAccess: () => sessionExists
@@ -185,6 +190,8 @@ function createApp(session: Session, opts?: {
             status: { onDisk: true, store: 'acp' as const }
         })),
         archiveSession: archiveSessionMock,
+        ...(opts?.getArchivableChildSessionIds ? { getArchivableChildSessionIds: opts.getArchivableChildSessionIds } : {}),
+        ...(opts?.archiveChildSessions ? { archiveChildSessions: opts.archiveChildSessions } : {}),
         setSessionExternalRefs: opts?.setSessionExternalRefs ?? (async () => {}),
         mutateSessionExternalRefs: opts?.mutateSessionExternalRefs ?? (async (_sessionId, mutate) => mutate([])),
         setSessionPinned: opts?.setSessionPinned ?? (() => {}),
@@ -2305,6 +2312,48 @@ describe('sessions routes', () => {
             expect(response.status).toBe(200)
             expect(await response.json()).toEqual({ ok: true })
             expect(calls).toEqual(['session-1'])
+        })
+
+        it('returns archivedChildIds when archiving a parent session cascades to children', async () => {
+            const session = createSession({ active: true })
+            const { app } = createApp(session, {
+                archiveSession: async () => ({ archivedChildIds: ['child-1', 'child-2'] })
+            })
+
+            const response = await app.request('/api/sessions/session-1/archive', { method: 'POST' })
+
+            expect(response.status).toBe(200)
+            expect(await response.json()).toEqual({ ok: true, archivedChildIds: ['child-1', 'child-2'] })
+        })
+
+        it('cascades remaining live children even when the parent session is already archived', async () => {
+            let parentArchiveCalled = false
+            const childArchiveCalls: string[] = []
+            const session = createSession({
+                active: false,
+                metadata: {
+                    path: '/tmp/project',
+                    host: 'localhost',
+                    flavor: 'codex',
+                    lifecycleState: 'archived',
+                    archivedBy: 'cli'
+                }
+            })
+            const { app } = createApp(session, {
+                archiveSession: async () => { parentArchiveCalled = true },
+                getArchivableChildSessionIds: () => ['child-1'],
+                archiveChildSessions: async (parentId: string) => {
+                    childArchiveCalls.push(parentId)
+                    return { archivedChildIds: ['child-1'] }
+                }
+            })
+
+            const response = await app.request('/api/sessions/session-1/archive', { method: 'POST' })
+
+            expect(response.status).toBe(200)
+            expect(await response.json()).toEqual({ ok: true, alreadyArchived: true, archivedChildIds: ['child-1'] })
+            expect(parentArchiveCalled).toBe(false)
+            expect(childArchiveCalls).toEqual(['session-1'])
         })
     })
 

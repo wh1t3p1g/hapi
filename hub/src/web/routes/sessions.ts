@@ -1239,8 +1239,25 @@ export function createSessionsRoutes(
         const lifecycleState = sessionResult.session.metadata?.lifecycleState
         const runnerOwned = sessionResult.session.metadata?.startedBy === 'runner'
             || sessionResult.session.metadata?.startedFromRunner === true
+        const liveChildren = engine.getArchivableChildSessionIds?.(sessionResult.sessionId) ?? []
         if (!runnerOwned && !sessionResult.session.active && lifecycleState === 'archived') {
-            return c.json({ ok: true, alreadyArchived: true })
+            if (liveChildren.length === 0) {
+                return c.json({ ok: true, alreadyArchived: true })
+            }
+            try {
+                const childResult = await engine.archiveChildSessions(sessionResult.sessionId)
+                const archivedChildIds = childResult?.archivedChildIds ?? []
+                return c.json({
+                    ok: true,
+                    alreadyArchived: true,
+                    ...(archivedChildIds.length > 0 ? { archivedChildIds } : {})
+                })
+            } catch (error) {
+                if (error instanceof ArchiveCleanupError) {
+                    return c.json({ error: error.message, code: error.code }, error.status)
+                }
+                throw error
+            }
         }
 
         // tiann/hapi#1820: `idle` is a live lifecycle too — a session the hub
@@ -1252,14 +1269,15 @@ export function createSessionsRoutes(
         }
 
         try {
-            await engine.archiveSession(sessionResult.sessionId)
+            const result = await engine.archiveSession(sessionResult.sessionId)
+            const archivedChildIds = result?.archivedChildIds ?? []
+            return c.json(archivedChildIds.length > 0 ? { ok: true, archivedChildIds } : { ok: true })
         } catch (error) {
             if (error instanceof ArchiveCleanupError) {
                 return c.json({ error: error.message, code: error.code }, error.status)
             }
             throw error
         }
-        return c.json({ ok: true })
     })
 
     app.post('/sessions/:id/model-error/acknowledge', async (c) => {
