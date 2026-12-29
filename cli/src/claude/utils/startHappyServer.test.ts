@@ -132,6 +132,7 @@ describe('startHappyServer skill_lookup', () => {
         const tools = await mcp.listTools()
 
         expect(tools.tools.map((tool) => tool.name).sort()).toEqual([
+            'archive_peer',
             'change_title',
             'display_image',
             'display_media',
@@ -500,10 +501,12 @@ describe('startHappyServer skill_lookup', () => {
             'ping_peer',
             'inspect_peer',
             'spawn_peer',
+            'archive_peer',
             'session_job',
             'session_waiting',
         ])
         expect(tools.tools.map((tool) => tool.name).sort()).toEqual([
+            'archive_peer',
             'display_image',
             'display_media',
             'display_video',
@@ -1185,6 +1188,7 @@ describe('toClaudeAllowedHapiMcpTools', () => {
             'ping_peer',
             'inspect_peer',
             'spawn_peer',
+            'archive_peer',
             'session_job',
             'session_waiting',
             'skill_lookup'
@@ -1275,27 +1279,52 @@ describe('startHappyServer peer tools kill switch', () => {
         delete process.env.HAPI_DISABLE_PEER_TOOLS
         const { toolNames } = await startServer({
             enableChangeTitle: false,
-            enabledTools: ['list_peers', 'search_peers', 'ping_peer', 'inspect_peer', 'spawn_peer'],
+            enabledTools: ['list_peers', 'search_peers', 'ping_peer', 'inspect_peer', 'spawn_peer', 'archive_peer'],
         })
-        expect(toolNames).toEqual(['list_peers', 'search_peers', 'ping_peer', 'inspect_peer', 'spawn_peer'])
+        expect(toolNames).toEqual(['list_peers', 'search_peers', 'ping_peer', 'inspect_peer', 'spawn_peer', 'archive_peer'])
         const tools = await client!.listTools()
-        expect(tools.tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(['list_peers', 'search_peers', 'ping_peer', 'inspect_peer', 'spawn_peer']))
+        expect(tools.tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(['list_peers', 'search_peers', 'ping_peer', 'inspect_peer', 'spawn_peer', 'archive_peer']))
     })
 
     it('does not let the allowlist bypass HAPI_DISABLE_PEER_TOOLS', async () => {
         process.env.HAPI_DISABLE_PEER_TOOLS = '1'
         await expect(startServer({
             enableChangeTitle: false,
-            enabledTools: ['list_peers', 'search_peers', 'ping_peer', 'inspect_peer', 'spawn_peer'],
+            enabledTools: ['list_peers', 'search_peers', 'ping_peer', 'inspect_peer', 'spawn_peer', 'archive_peer'],
         })).rejects.toThrow('startHappyServer requires at least one enabled tool')
     })
     it('registers peer tools by default', async () => {
         delete process.env.HAPI_DISABLE_PEER_TOOLS
         const { toolNames } = await startServer()
-        expect(toolNames).toEqual(expect.arrayContaining(['list_peers', 'search_peers', 'ping_peer', 'inspect_peer', 'spawn_peer']))
+        expect(toolNames).toEqual(expect.arrayContaining(['list_peers', 'search_peers', 'ping_peer', 'inspect_peer', 'spawn_peer', 'archive_peer']))
         const tools = await client!.listTools()
         const names = tools.tools.map((tool) => tool.name)
-        expect(names).toEqual(expect.arrayContaining(['list_peers', 'search_peers', 'ping_peer', 'inspect_peer', 'spawn_peer']))
+        expect(names).toEqual(expect.arrayContaining(['list_peers', 'search_peers', 'ping_peer', 'inspect_peer', 'spawn_peer', 'archive_peer']))
+    })
+
+    it('forwards archive_peer calls with excludeSessionId and reports cascaded children', async () => {
+        delete process.env.HAPI_DISABLE_PEER_TOOLS
+        const archiveSpy = vi.spyOn(peerMessages, 'archivePeer').mockResolvedValueOnce({
+            sessionId: 'parent-peer-1',
+            name: 'Release leader',
+            alreadyArchived: false,
+            archivedChildIds: ['child-1', 'child-2']
+        })
+        try {
+            await startServer()
+            const result = await client!.callTool({
+                name: 'archive_peer',
+                arguments: { sessionIdPrefix: 'parent-p' }
+            }) as ToolResult
+            expect(archiveSpy).toHaveBeenCalledWith({
+                sessionIdPrefix: 'parent-p',
+                excludeSessionId: 'peer-tools-session'
+            })
+            expect(result.isError).toBe(false)
+            expect(result.content?.[0]?.text).toContain('Archived parent-peer-1 (Release leader) and 2 child sessions (child-1, child-2)')
+        } finally {
+            archiveSpy.mockRestore()
+        }
     })
 
     it('omits peer tools from registration and toolNames when HAPI_DISABLE_PEER_TOOLS is set', async () => {
@@ -1320,6 +1349,7 @@ describe('startHappyServer peer tools kill switch', () => {
         expect(names).not.toContain('ping_peer')
         expect(names).not.toContain('inspect_peer')
         expect(names).not.toContain('spawn_peer')
+        expect(names).not.toContain('archive_peer')
         expect(names).toEqual(expect.arrayContaining([
             'link_pr',
             'display_image',

@@ -115,6 +115,16 @@ export const PING_PEER_TOOL_DESCRIPTION =
     PEER_IDENTITY_UUID_RULE + ' ' +
     PEER_CONTACT_RULE
 
+/** MCP `archive_peer` tool description (same citation forms as inspect_peer / ping_peer). */
+export const ARCHIVE_PEER_TOOL_DESCRIPTION =
+    'Archive another HAPI session (stop its running process and mark it archived) on the same hub/namespace. ' +
+    'If the target is a parent session with child sessions (group members spawned via spawn_peer), its live child sessions are archived together with it. ' +
+    'Resolves by session id prefix (supports [title](/sessions/<id>), Copy-reference prose, or bare /sessions/<id>). ' +
+    'Targets another session - not the current chat. ' +
+    'Prefer this (or `hapi archive-peer`) over JWT+curl. ' +
+    'Only archive sessions tied to your task (such as child workers you spawned) or sessions the user explicitly asked to archive. ' +
+    PEER_IDENTITY_UUID_RULE
+
 /** Zod `.describe` for sessionIdPrefix on inspect_peer / ping_peer. */
 export const SESSION_ID_PREFIX_PARAM_DESCRIPTION =
     'Target HAPI session id or unique prefix (not this chat). ' +
